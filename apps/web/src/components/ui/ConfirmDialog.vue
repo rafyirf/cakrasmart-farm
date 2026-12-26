@@ -54,9 +54,9 @@ onUnmounted(() => {
       aria-modal="true"
       :aria-label="title"
     >
-      <div class="fixed inset-0 bg-slate-900/35" @click="!loading && emit('cancel')" />
-      <div class="relative z-10 w-full max-w-md rounded-md border border-border bg-surface p-5">
-        <h2 class="text-sm font-semibold text-navy">{{ title }}</h2>
+      <div class="fixed inset-0 bg-[#101828]/40" @click="!loading && emit('cancel')" />
+      <div class="relative z-10 w-full max-w-md rounded-[8px] border border-border bg-surface p-5 shadow-sm">
+        <h2 class="text-[15px] font-semibold text-ink">{{ title }}</h2>
         <p class="mt-2 text-xs leading-relaxed text-muted">{{ message }}</p>
         <div class="mt-5 flex justify-end gap-2">
           <BaseButton size="sm" variant="secondary" :disabled="loading" @click="emit('cancel')">

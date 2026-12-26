@@ -125,14 +125,14 @@ async function handleSubmit() {
   <BaseDrawer
     :open="open"
     :title="isEditing ? `Ubah ${title}` : `Tambah ${title}`"
-    :subtitle="`Disimpan melalui RPC server ${rpcName} (audit otomatis).`"
+    :subtitle="isEditing ? `Perbarui data ${title.toLowerCase()}.` : `Isi informasi ${title.toLowerCase()} baru.`"
     @close="emit('close')"
   >
     <StateBanner
       v-if="rpcMissing"
       tone="warn"
-      :title="`RPC ${rpcName} belum terpasang`"
-      message="Jalankan file supabase/proposed_migrations/202612260002_master_crud_rpcs.sql di SQL Editor Supabase agar form ini bisa menyimpan data."
+      title="Layanan penyimpanan belum aktif"
+      message="Hubungi administrator untuk mengaktifkan penyimpanan data ini."
       class="mb-4"
     />
 

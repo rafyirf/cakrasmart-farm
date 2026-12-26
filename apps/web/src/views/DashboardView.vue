@@ -145,22 +145,22 @@ onMounted(loadDashboard)
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-lg font-semibold text-navy">Dashboard Operasional</h1>
-        <p class="text-xs text-muted">
-          Ringkasan data aktual farm ·
+        <h1 class="text-lg font-semibold tracking-tight text-ink">Dashboard</h1>
+        <p class="mt-0.5 text-xs text-muted">
+          Ringkasan operasional farm ·
           <span v-if="lastLoadedAt" class="tabular-nums">
-            Diperbarui {{ formatRelativeAge(lastLoadedAt) }}
+            diperbarui {{ formatRelativeAge(lastLoadedAt) }}
           </span>
-          <span v-else>Belum dimuat</span>
+          <span v-else>memuat data…</span>
         </p>
       </div>
       <div class="flex items-center gap-2">
         <BaseButton size="sm" :loading="loading" @click="loadDashboard">
           <RotateCw :size="13" />
-          <span>Muat Ulang</span>
+          <span>Muat ulang</span>
         </BaseButton>
       </div>
     </div>
@@ -175,57 +175,58 @@ onMounted(loadDashboard)
     />
 
     <!-- KPI Strip -->
-    <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <section class="grid grid-cols-2 gap-4 xl:grid-cols-4">
       <KpiCard
         label="Kolam Aktif / Total"
         :value="`${activePondCount} / ${ponds.length}`"
-        hint="Tidak termasuk kolam diarsipkan"
+        hint="Tidak termasuk kolam arsip"
         :icon="Waves"
         :loading="loading"
       />
       <KpiCard
         label="Siklus Aktif"
         :value="activeCyclesCount === null ? '—' : formatNumber(activeCyclesCount, 0)"
-        hint="Status aktif atau panen"
+        hint="Berjalan atau masa panen"
         :icon="RefreshCw"
         :loading="loading"
       />
       <KpiCard
-        label="Alert Terbuka"
+        label="Peringatan Terbuka"
         :value="formatNumber(openAlerts.length, 0)"
-        hint="Maks. 8 ditampilkan di bawah"
+        hint="Perlu ditinjau"
         :icon="Bell"
+        :tone="openAlerts.length > 0 ? 'warn' : 'default'"
         :loading="loading"
       />
       <KpiCard
         v-if="farm.isOwner"
-        label="Nilai Persediaan (Owner)"
+        label="Nilai Persediaan"
         :value="inventoryValue === null ? '—' : formatIDR(inventoryValue)"
-        hint="Akumulasi saldo inventory_balances"
+        hint="Total saldo bahan di gudang"
         :icon="Wallet"
         :loading="loading"
       />
       <KpiCard
         v-else
-        label="Mode Akses"
+        label="Akses Pengguna"
         value="Operator"
-        hint="Nilai biaya & keuangan disembunyikan"
+        hint="Tampilan operasional"
         :icon="Package"
       />
     </section>
 
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
       <!-- Live Pond Snapshot Table -->
-      <section class="xl:col-span-2 rounded-md border border-border bg-surface overflow-hidden">
-        <div class="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+      <section class="card-surface xl:col-span-2 overflow-hidden">
+        <div class="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
           <div>
-            <h2 class="text-sm font-semibold text-ink">Status Kualitas Air Terkini</h2>
-            <p class="text-[11px] text-muted">
-              Sumber: <code>pond_latest</code> · Realtime &amp; grafik penuh di Fase 3
+            <h2 class="text-sm font-semibold text-ink">Kualitas Air Terkini</h2>
+            <p class="text-[11px] text-subtle">
+              Pembacaan sensor terakhir setiap kolam
             </p>
           </div>
-          <RouterLink to="/ponds" class="text-xs font-medium text-accent hover:underline">
-            Semua kolam
+          <RouterLink to="/monitoring" class="text-xs font-medium text-accent hover:underline">
+            Buka Monitoring
           </RouterLink>
         </div>
 
@@ -236,7 +237,7 @@ onMounted(loadDashboard)
         <div v-else-if="ponds.length === 0" class="p-4">
           <EmptyState
             title="Belum ada kolam terdaftar"
-            description="Data kolam akan tampil setelah ditambahkan di Supabase atau melalui Master Kolam."
+            description="Tambahkan kolam melalui menu Kolam untuk mulai memantau operasional."
           />
         </div>
 
@@ -292,14 +293,14 @@ onMounted(loadDashboard)
       </section>
 
       <!-- Open Alerts -->
-      <section class="rounded-md border border-border bg-surface overflow-hidden">
-        <div class="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 class="text-sm font-semibold text-ink">Alert Terbaru</h2>
+      <section class="card-surface overflow-hidden">
+        <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <h2 class="text-sm font-semibold text-ink">Peringatan Terbaru</h2>
           <AlertTriangle :size="15" class="text-subtle" aria-hidden="true" />
         </div>
 
-        <div v-if="openAlerts.length === 0" class="p-4">
-          <p class="text-xs text-muted">Tidak ada alert terbuka saat ini.</p>
+        <div v-if="openAlerts.length === 0" class="p-5">
+          <p class="text-xs text-muted">Tidak ada peringatan aktif saat ini.</p>
         </div>
 
         <ul v-else class="divide-y divide-border">
@@ -321,11 +322,5 @@ onMounted(loadDashboard)
         </ul>
       </section>
     </div>
-
-    <StateBanner
-      tone="info"
-      title="Status Fase 1 — Fondasi"
-      message="Fondasi autentikasi, navigasi berbasis peran, kolam, master data, dan validator simulasi telemetri (DEV) siap digunakan. Pencatatan siklus, feeding, inventory, dan akuntansi akan dibuka bertahap pada Fase 2–6."
-    />
   </div>
 </template>

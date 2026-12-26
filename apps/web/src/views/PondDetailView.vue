@@ -120,7 +120,7 @@ onMounted(loadDetail)
       </section>
 
       <section class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div class="rounded-md border border-border bg-surface p-4">
+        <div class="card-surface p-5">
           <h2 class="text-sm font-semibold text-ink mb-3">Spesifikasi Fisik</h2>
           <dl class="grid grid-cols-2 gap-y-2.5 text-xs">
             <dt class="text-muted">Kode Kolam</dt>
@@ -146,7 +146,7 @@ onMounted(loadDetail)
           </dl>
         </div>
 
-        <div class="rounded-md border border-border bg-surface p-4">
+        <div class="card-surface p-5">
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-sm font-semibold text-ink">Status Telemetri Terakhir</h2>
             <StatusChip
@@ -157,7 +157,7 @@ onMounted(loadDetail)
           </div>
 
           <p v-if="!latest" class="text-xs text-muted">
-            Belum ada pembacaan dari perangkat IoT untuk kolam ini di tabel <code>pond_latest</code>.
+            Belum ada pembacaan sensor untuk kolam ini.
           </p>
 
           <dl v-else class="grid grid-cols-2 gap-y-2.5 text-xs">

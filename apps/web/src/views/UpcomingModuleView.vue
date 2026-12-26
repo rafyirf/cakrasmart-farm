@@ -17,7 +17,7 @@ defineProps<{
       <h1 class="mt-0.5 text-lg font-semibold text-navy">{{ title }}</h1>
     </div>
 
-    <div class="rounded-md border border-dashed border-border-strong bg-surface p-6">
+    <div class="rounded-[8px] border border-dashed border-border-strong bg-surface p-6">
       <div class="flex items-start gap-3">
         <CalendarClock :size="20" :stroke-width="1.75" class="mt-0.5 shrink-0 text-subtle" />
         <div>

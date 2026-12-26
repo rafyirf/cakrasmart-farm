@@ -165,10 +165,10 @@ onMounted(loadPonds)
     <EmptyState
       v-else-if="filteredPonds.length === 0"
       title="Tidak ada kolam yang sesuai"
-      description="Ubah kata kunci pencarian atau tambahkan kolam baru (memerlukan RPC upsert_pond di Supabase)."
+      description="Ubah kata kunci pencarian atau tambahkan kolam baru."
     />
 
-    <div v-else class="rounded-md border border-border bg-surface overflow-hidden">
+    <div v-else class="card-surface overflow-hidden">
       <div class="overflow-x-auto">
         <table class="data-table">
           <thead>

@@ -81,7 +81,7 @@ async function handleSubmit() {
       'posted',
       res.duplicate
         ? 'Transaksi pakan duplikat terdeteksi — tidak dicatat ganda.'
-        : `Pemberian pakan diposting via RPC post_feeding. Sisa stok: ${res.qty_remaining ?? '—'} kg.`,
+        : `Pemberian pakan berhasil dicatat. Sisa stok: ${res.qty_remaining ?? '—'} kg.`,
     )
     emit('close')
   } catch (err) {
@@ -96,7 +96,7 @@ async function handleSubmit() {
   <BaseDrawer
     :open="open"
     title="Catat Pemberian Pakan"
-    subtitle="Memanggil RPC aktif post_feeding: potong stok gudang & catat WIP siklus."
+    subtitle="Kurangi stok pakan di gudang dan catat konsumsi ke kolam siklus aktif."
     @close="emit('close')"
   >
     <StateBanner

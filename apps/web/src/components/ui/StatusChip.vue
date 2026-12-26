@@ -30,11 +30,11 @@ const classes = computed(() => {
     case 'danger':
       return 'bg-danger-soft text-danger border-danger-border'
     case 'info':
-      return 'bg-accent-soft text-accent border-blue-200'
+      return 'bg-accent-soft text-brand border-accent-border'
     case 'stale':
       return 'bg-surface-subtle text-muted border-border-strong'
     default:
-      return 'bg-surface-subtle text-ink border-border'
+      return 'bg-surface-subtle text-muted border-border'
   }
 })
 
@@ -58,7 +58,7 @@ const iconComponent = computed(() => {
 
 <template>
   <span
-    class="inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[11px] font-medium leading-tight whitespace-nowrap"
+    class="inline-flex items-center gap-1 rounded-[6px] border px-2 py-0.5 text-[11px] font-medium leading-tight whitespace-nowrap"
     :class="classes"
   >
     <component v-if="showIcon" :is="iconComponent" :size="12" :stroke-width="2" aria-hidden="true" />

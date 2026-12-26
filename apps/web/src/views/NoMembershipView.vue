@@ -27,15 +27,15 @@ async function handleSignOut() {
 
 <template>
   <div class="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
-    <div class="w-full max-w-md rounded-md border border-border bg-surface p-6">
-      <div class="mb-3 flex items-center gap-2.5 text-navy">
+    <div class="card-surface w-full max-w-md p-6">
+      <div class="mb-3 flex items-center gap-2.5 text-brand">
         <ShieldAlert :size="20" :stroke-width="1.75" />
         <h1 class="text-base font-semibold">Belum Terhubung ke Farm</h1>
       </div>
 
       <p class="text-[13px] text-muted">
         Akun <span class="font-medium text-ink">{{ auth.userEmail ?? 'pengguna' }}</span> berhasil masuk,
-        tetapi belum memiliki keanggotaan aktif pada tabel <code>farm_members</code>.
+        tetapi belum memiliki akses ke farm aktif.
       </p>
 
       <StateBanner
@@ -45,8 +45,8 @@ async function handleSignOut() {
         class="mt-4"
       />
 
-      <div class="mt-4 rounded-sm border border-border bg-canvas px-3 py-2.5 text-xs text-muted">
-        Minta pemilik farm atau administrator Supabase untuk mendaftarkan UID akun Anda:
+      <div class="mt-4 rounded-[6px] border border-border bg-canvas px-3 py-2.5 text-xs text-muted">
+        Minta pemilik farm untuk mengaktifkan akses akun Anda menggunakan ID berikut:
         <div class="mt-1 font-mono text-[11px] text-ink break-all select-all">
           {{ auth.userId }}
         </div>

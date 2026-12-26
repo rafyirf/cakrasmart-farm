@@ -8,6 +8,7 @@ import { isSupabaseConfigured } from '@/services/supabase'
 import { sanitizeRedirectPath } from '@/router'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
+import BrandLogo from '@/components/ui/BrandLogo.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -43,25 +44,16 @@ async function handleSubmit() {
 
 <template>
   <div class="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
-    <div class="w-full max-w-sm rounded-md border border-border bg-surface p-6">
-      <div class="mb-6 flex items-center gap-3">
-        <div
-          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-navy text-xs font-bold text-white"
-          aria-hidden="true"
-        >
-          CT
-        </div>
-        <div class="leading-tight">
-          <h1 class="text-base font-semibold text-navy">Cakra Smart Farm</h1>
-          <p class="text-xs text-muted">Cakra Tirta Abadi Farm · Operasional &amp; IoT</p>
-        </div>
+    <div class="card-surface w-full max-w-sm p-6">
+      <div class="mb-6">
+        <BrandLogo :size="36" subtitle="Cakra Tirta Abadi Farm" />
       </div>
 
       <StateBanner
         v-if="!isSupabaseConfigured"
         tone="warn"
-        title="Konfigurasi Supabase belum diisi"
-        message="Salin apps/web/.env.example menjadi apps/web/.env.local lalu isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY."
+        title="Layanan belum terhubung"
+        message="Hubungi administrator sistem untuk menyelesaikan pengaturan koneksi aplikasi."
         class="mb-4"
       />
 
@@ -79,7 +71,7 @@ async function handleSubmit() {
             autocomplete="email"
             required
             placeholder="nama@cakrafarm.id"
-            class="h-9 w-full rounded-sm border border-border bg-surface px-3 text-[13px] text-ink placeholder:text-subtle"
+            class="h-9 w-full rounded-[6px] border border-border bg-surface px-3 text-[13px] text-ink placeholder:text-subtle"
           />
         </div>
 
@@ -95,7 +87,7 @@ async function handleSubmit() {
               autocomplete="current-password"
               required
               placeholder="••••••••"
-              class="h-9 w-full rounded-sm border border-border bg-surface pl-3 pr-9 text-[13px] text-ink placeholder:text-subtle"
+              class="h-9 w-full rounded-[6px] border border-border bg-surface pl-3 pr-9 text-[13px] text-ink placeholder:text-subtle"
             />
             <button
               type="button"
@@ -120,8 +112,8 @@ async function handleSubmit() {
         </BaseButton>
       </form>
 
-      <p class="mt-5 border-t border-border pt-3 text-[11px] text-muted">
-        Akses internal khusus anggota farm terdaftar. Pendaftaran akun dilakukan oleh Pemilik atau administrator Supabase.
+      <p class="mt-5 border-t border-border pt-3 text-[11px] text-subtle">
+        Akses internal khusus anggota farm terdaftar. Hubungi pemilik farm jika membutuhkan akun baru.
       </p>
     </div>
   </div>

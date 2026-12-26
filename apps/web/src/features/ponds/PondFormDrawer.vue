@@ -144,14 +144,14 @@ async function handleSubmit() {
   <BaseDrawer
     :open="open"
     :title="isEditing ? `Edit Kolam ${pond?.code}` : 'Tambah Kolam Baru'"
-    subtitle="Disimpan melalui RPC server upsert_pond (audit otomatis, tanpa akses tulis langsung)."
+    :subtitle="isEditing ? `Perbarui spesifikasi kolam ${pond?.code}.` : 'Isi dimensi dan status kolam.'"
     @close="emit('close')"
   >
     <StateBanner
       v-if="rpcMissing"
       tone="warn"
-      title="RPC upsert_pond belum terpasang"
-      message="Terapkan draft migrasi inkremental supabase/proposed_migrations/202612260001_phase1_rpcs_draft.sql setelah verifikasi database live selesai."
+      title="Layanan penyimpanan kolam belum aktif"
+      message="Hubungi administrator untuk mengaktifkan penyimpanan data kolam."
       class="mb-4"
     />
 

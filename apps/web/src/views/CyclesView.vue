@@ -164,17 +164,17 @@ onMounted(loadAll)
     <StateBanner
       v-if="rpcMissing"
       tone="warn"
-      title="Fitur siklus belum aktif di database"
-      message="Jalankan file supabase/proposed_migrations/202612260004_cycles_rpcs.sql di SQL Editor Supabase sekali saja."
+      title="Layanan siklus belum aktif"
+      message="Hubungi administrator untuk mengaktifkan fitur manajemen siklus budidaya."
     />
 
     <StateBanner v-if="error" tone="danger" :message="error.message" retryable @retry="loadAll" />
 
     <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <KpiCard label="Kolam Siklus Aktif" :value="formatNumber(rows.length, 0)" :icon="RefreshCw" :loading="loading" />
-      <KpiCard label="Populasi Hidup (est.)" :value="`${formatNumber(totalPopulation, 0)} ekor`" hint="Dari buku besar fish_events" :loading="loading" />
+      <KpiCard label="Populasi Hidup (est.)" :value="`${formatNumber(totalPopulation, 0)} ekor`" hint="Akumulasi tebar, transfer & mati" :loading="loading" />
       <KpiCard label="Biomassa (est.)" :value="totalBiomassKg !== null ? `${formatNumber(totalBiomassKg, 1)} kg` : '—'" hint="Membutuhkan sampling bobot" :loading="loading" />
-      <KpiCard label="Total Pakan Terpakai" :value="`${formatNumber(totalFeedKg, 2)} kg`" hint="Dari log pakan posted" :loading="loading" />
+      <KpiCard label="Total Pakan Terpakai" :value="`${formatNumber(totalFeedKg, 2)} kg`" hint="Total konsumsi tercatat" :loading="loading" />
     </section>
 
     <div v-if="loading && rows.length === 0" class="rounded-md border border-border bg-surface p-6 text-xs text-muted">
@@ -195,7 +195,7 @@ onMounted(loadAll)
       </template>
     </EmptyState>
 
-    <div v-else class="rounded-md border border-border bg-surface overflow-hidden">
+    <div v-else class="card-surface overflow-hidden">
       <div class="overflow-x-auto">
         <table class="data-table">
           <thead>
@@ -294,6 +294,7 @@ onMounted(loadAll)
       :farm-id="farm.currentFarmId"
       :fish-types="fishTypes"
       :ponds="ponds"
+      :suppliers="suppliers"
       @close="createOpen = false"
       @created="handleSaved"
       @refs-changed="loadAll"

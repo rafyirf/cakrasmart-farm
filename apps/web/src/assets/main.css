@@ -3,37 +3,45 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-  --color-navy: #142c3d;
-  --color-navy-hover: #0f2230;
-  --color-accent: #2563eb;
-  --color-accent-hover: #1d4ed8;
-  --color-accent-soft: #eff6ff;
+  /* Cakra Smart Farm enterprise design tokens */
+  --color-brand: #064e4e;
+  --color-brand-hover: #053c3c;
+  --color-navy: #064e4e;
+  --color-navy-hover: #053c3c;
 
-  --color-canvas: #f8fafc;
+  --color-accent: #0d9488;
+  --color-accent-hover: #0f766e;
+  --color-accent-soft: #f0fdfa;
+  --color-accent-border: #99f6e4;
+
+  --color-canvas: #f7f8fa;
   --color-surface: #ffffff;
-  --color-surface-subtle: #f1f5f9;
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
+  --color-surface-subtle: #f2f4f7;
+  --color-border: #e4e7ec;
+  --color-border-strong: #d0d5dd;
 
-  --color-ink: #0f172a;
-  --color-muted: #64748b;
-  --color-subtle: #94a3b8;
+  --color-ink: #101828;
+  --color-muted: #475467;
+  --color-subtle: #667085;
 
-  --color-ok: #16a34a;
-  --color-ok-soft: #f0fdf4;
-  --color-ok-border: #bbf7d0;
+  --color-ok: #067647;
+  --color-ok-soft: #ecfdf3;
+  --color-ok-border: #abefc6;
 
-  --color-warn: #d97706;
-  --color-warn-soft: #fffbeb;
-  --color-warn-border: #fde68a;
+  --color-warn: #b54708;
+  --color-warn-soft: #fffaeb;
+  --color-warn-border: #fedf89;
 
-  --color-danger: #dc2626;
-  --color-danger-soft: #fef2f2;
-  --color-danger-border: #fecaca;
+  --color-danger: #b42318;
+  --color-danger-soft: #fef3f2;
+  --color-danger-border: #fecdca;
 
-  --radius-sm: 4px;
+  /* Consistent 6–8px radius scale */
+  --radius-sm: 6px;
   --radius-md: 6px;
   --radius-lg: 8px;
+
+  --shadow-xs: 0 1px 2px 0 rgba(16, 24, 40, 0.04);
 }
 
 @layer base {
@@ -43,7 +51,8 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-size: 14px;
-    line-height: 1.45;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
   }
 
   button,
@@ -62,7 +71,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Compact enterprise table baseline */
+.card-surface {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+/* Compact enterprise table baseline (8px rhythm) */
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -73,18 +89,18 @@
   text-align: left;
   font-weight: 600;
   font-size: 11px;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--color-subtle);
   background-color: var(--color-canvas);
   border-bottom: 1px solid var(--color-border);
-  padding: 8px 12px;
+  padding: 8px 16px;
   white-space: nowrap;
 }
 
 .data-table td {
   border-bottom: 1px solid var(--color-border);
-  padding: 9px 12px;
+  padding: 10px 16px;
   vertical-align: middle;
 }
 
@@ -93,5 +109,5 @@
 }
 
 .data-table tbody tr:hover {
-  background-color: #f8fafc;
+  background-color: #f9fafb;
 }

@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Plus } from '@lucide/vue'
+import { biomass as calcBiomass } from '@domain/formulas.mjs'
 import {
   createCycleWithPond,
+  postStocking,
   quickCreateFishType,
   type CycleRefOption,
 } from '@/services/cycles'
+import { quickCreateSupplier } from '@/services/inventory'
 import { isRpcNotDeployedError } from '@/services/ponds'
 import { normalizeError } from '@/services/errors'
+import { formatIDR, formatNumber } from '@/composables/useFormatting'
 import BaseDrawer from '@/components/ui/BaseDrawer.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
@@ -17,6 +21,7 @@ const props = defineProps<{
   farmId: string
   fishTypes: CycleRefOption[]
   ponds: CycleRefOption[]
+  suppliers: CycleRefOption[]
 }>()
 
 const emit = defineEmits<{
@@ -33,15 +38,40 @@ const targetAbwG = ref('125')
 const targetSr = ref('90')
 const targetFcr = ref('1.2')
 
+// Initial stocking fields
+const stockCount = ref('1000')
+const stockAvgG = ref('3')
+const stockPricePerFish = ref('300')
+const stockPaymentMode = ref<'cash' | 'credit'>('cash')
+const stockSupplierId = ref('')
+
+// Inline quick-create: fish type
 const showAddFish = ref(false)
 const newFishSpecies = ref('Lele')
 const newFishSize = ref('5-7 cm')
 const newFishWeight = ref('3')
 const savingFish = ref(false)
 
+// Inline quick-create: supplier
+const showAddSupplier = ref(false)
+const newSupplierName = ref('')
+const newSupplierContact = ref('')
+const savingSupplier = ref(false)
+
 const submitting = ref(false)
 const errorMessage = ref('')
 const rpcMissing = ref(false)
+
+const stockBiomassPreview = computed(() =>
+  calcBiomass(Math.round(Number(stockCount.value) || 0), Number(stockAvgG.value) || 0),
+)
+
+const stockTotalCostPreview = computed(() => {
+  const n = Number(stockCount.value)
+  const p = Number(stockPricePerFish.value)
+  if (!Number.isFinite(n) || n <= 0 || !Number.isFinite(p) || p < 0) return null
+  return Math.round(n * p)
+})
 
 watch(
   () => props.open,
@@ -54,8 +84,10 @@ watch(
     code.value = `CTA-${ym}-${String(Math.floor(1 + Math.random() * 99)).padStart(2, '0')}`
     startDate.value = now.toISOString().slice(0, 10)
     showAddFish.value = props.fishTypes.length === 0
+    showAddSupplier.value = false
     if (props.fishTypes[0] && !fishTypeId.value) fishTypeId.value = props.fishTypes[0].id
     if (props.ponds[0] && !pondId.value) pondId.value = props.ponds[0].id
+    if (props.suppliers[0] && !stockSupplierId.value) stockSupplierId.value = props.suppliers[0].id
   },
   { immediate: true },
 )
@@ -65,6 +97,15 @@ watch(
   (list) => {
     if (list[0] && !list.some((f) => f.id === fishTypeId.value)) {
       fishTypeId.value = list[0].id
+    }
+  },
+)
+
+watch(
+  () => props.suppliers,
+  (list) => {
+    if (list[0] && stockSupplierId.value && !list.some((s) => s.id === stockSupplierId.value)) {
+      stockSupplierId.value = list[0].id
     }
   },
 )
@@ -85,11 +126,43 @@ async function handleQuickAddFish() {
     })
     showAddFish.value = false
     fishTypeId.value = created.id
+    if (Number(newFishWeight.value) > 0) {
+      stockAvgG.value = newFishWeight.value
+    }
     emit('refsChanged')
   } catch (err) {
     errorMessage.value = normalizeError(err).message
   } finally {
     savingFish.value = false
+  }
+}
+
+async function handleQuickAddSupplier() {
+  if (!newSupplierName.value.trim()) {
+    errorMessage.value = 'Isi nama supplier bibit terlebih dahulu.'
+    return
+  }
+  errorMessage.value = ''
+  savingSupplier.value = true
+  try {
+    const created = await quickCreateSupplier({
+      farmId: props.farmId,
+      name: newSupplierName.value,
+      contact: newSupplierContact.value,
+    })
+    newSupplierName.value = ''
+    newSupplierContact.value = ''
+    showAddSupplier.value = false
+    stockSupplierId.value = created.id
+    emit('refsChanged')
+  } catch (err) {
+    if (isRpcNotDeployedError(err, 'upsert_master_supplier')) {
+      errorMessage.value = 'Layanan penambahan supplier belum aktif. Hubungi administrator.'
+    } else {
+      errorMessage.value = normalizeError(err).message
+    }
+  } finally {
+    savingSupplier.value = false
   }
 }
 
@@ -102,28 +175,65 @@ async function handleSubmit() {
     return
   }
 
+  const count = Math.round(Number(stockCount.value) || 0)
+  const bio = stockBiomassPreview.value
+  if (count > 0 && (!bio || bio <= 0)) {
+    errorMessage.value = 'Bobot awal (g/ekor) harus lebih dari 0 untuk mencatat tebar bibit.'
+    return
+  }
+
+  const price = Number(stockPricePerFish.value)
+  if (count > 0 && (!Number.isFinite(price) || price < 0)) {
+    errorMessage.value = 'Harga bibit per ekor tidak valid.'
+    return
+  }
+
+  const startIso = new Date(`${startDate.value}T08:00:00+07:00`).toISOString()
+
   submitting.value = true
+  let cycleCreated = false
   try {
-    await createCycleWithPond({
+    const created = await createCycleWithPond({
       farmId: props.farmId,
       code: code.value,
       fishTypeId: fishTypeId.value,
       pondId: pondId.value,
-      startAt: new Date(`${startDate.value}T08:00:00+07:00`).toISOString(),
+      startAt: startIso,
       targetAbwG: Number(targetAbwG.value) || 125,
       targetSr: Number(targetSr.value) || 90,
       targetFcr: Number(targetFcr.value) || 1.2,
     })
-    emit('created', 'Siklus aktif berhasil dibuat. Silakan klik Tebar Bibit untuk mengisi populasi.')
+    cycleCreated = true
+
+    if (count > 0 && bio && bio > 0) {
+      await postStocking({
+        farmId: props.farmId,
+        cyclePondId: created.cycle_pond_id,
+        count,
+        totalBiomassKg: Number(bio.toFixed(6)),
+        cost: stockTotalCostPreview.value ?? 0,
+        paymentMode: stockPaymentMode.value,
+        supplierId: stockSupplierId.value || null,
+        eventAt: startIso,
+      })
+      emit('created', `Siklus aktif & tebar ${formatNumber(count, 0)} ekor berhasil dicatat.`)
+    } else {
+      emit('created', 'Siklus aktif berhasil dibuat. Anda dapat klik Tebar untuk mengisi bibit.')
+    }
     emit('close')
   } catch (err) {
-    if (isRpcNotDeployedError(err, 'create_cycle_with_pond')) {
+    if (isRpcNotDeployedError(err, 'create_cycle_with_pond') || isRpcNotDeployedError(err, 'post_stocking')) {
       rpcMissing.value = true
     } else {
       const msg = normalizeError(err).message
-      errorMessage.value = msg.includes('cycle_pond_no_overlap')
-        ? 'Kolam ini masih memiliki siklus aktif pada rentang waktu tersebut.'
-        : msg
+      if (cycleCreated) {
+        errorMessage.value = `Siklus berhasil dibuat, tetapi pencatatan tebar bibit gagal: ${msg}. Silakan ulangi lewat tombol "Tebar" di tabel siklus.`
+        emit('refsChanged')
+      } else {
+        errorMessage.value = msg.includes('cycle_pond_no_overlap')
+          ? 'Kolam ini masih memiliki siklus aktif pada rentang waktu tersebut.'
+          : msg
+      }
     }
   } finally {
     submitting.value = false
@@ -135,14 +245,14 @@ async function handleSubmit() {
   <BaseDrawer
     :open="open"
     title="Buat Siklus Budidaya Baru"
-    subtitle="Hubungkan kolam dengan siklus aktif agar bisa tebar bibit & catat pakan."
+    subtitle="Hubungkan kolam dengan siklus aktif sekaligus catat tebar bibit awal."
     @close="emit('close')"
   >
     <StateBanner
       v-if="rpcMissing"
       tone="warn"
-      title="Fitur siklus belum aktif di database"
-      message="Jalankan file supabase/proposed_migrations/202612260004_cycles_rpcs.sql di SQL Editor Supabase sekali saja."
+      title="Layanan siklus belum aktif"
+      message="Hubungi administrator untuk mengaktifkan pembuatan siklus budidaya."
       class="mb-4"
     />
 
@@ -200,7 +310,93 @@ async function handleSubmit() {
         </select>
       </div>
 
-      <div class="grid grid-cols-3 gap-2.5">
+      <!-- Data Tebar Bibit Awal -->
+      <div class="border-t border-border pt-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold text-navy">Tebar Bibit Awal</h3>
+          <span class="text-[10px] text-muted">Isi 0 jika belum tebar</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-ink">Jumlah Bibit (ekor)</label>
+            <input v-model="stockCount" type="number" min="0" step="1" class="h-9 w-full rounded-sm border border-border bg-surface px-2.5 text-xs tabular-nums" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-ink">Bobot Awal (g/ekor)</label>
+            <input v-model="stockAvgG" type="number" min="0.1" step="0.1" class="h-9 w-full rounded-sm border border-border bg-surface px-2.5 text-xs tabular-nums" />
+          </div>
+        </div>
+
+        <div>
+          <div class="mb-1 flex items-center justify-between gap-2">
+            <label class="text-xs font-medium text-ink">Supplier Bibit (opsional)</label>
+            <button
+              type="button"
+              class="inline-flex items-center gap-0.5 text-[11px] font-medium text-accent hover:underline cursor-pointer"
+              @click="showAddSupplier = !showAddSupplier"
+            >
+              <Plus :size="12" />
+              <span>{{ showAddSupplier ? 'Tutup' : 'Tambah supplier baru' }}</span>
+            </button>
+          </div>
+          <select v-model="stockSupplierId" class="h-9 w-full rounded-sm border border-border bg-surface px-2.5 text-xs">
+            <option value="">— Tanpa supplier —</option>
+            <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.label }}</option>
+          </select>
+
+          <div v-if="showAddSupplier" class="mt-2 rounded-sm border border-border bg-canvas p-2.5 space-y-2">
+            <input
+              v-model="newSupplierName"
+              type="text"
+              placeholder="Nama supplier bibit"
+              class="h-8 w-full rounded-sm border border-border bg-surface px-2.5 text-xs"
+            />
+            <div class="flex gap-2">
+              <input
+                v-model="newSupplierContact"
+                type="text"
+                placeholder="No. HP / kontak (opsional)"
+                class="h-8 flex-1 rounded-sm border border-border bg-surface px-2.5 text-xs"
+              />
+              <BaseButton size="sm" variant="primary" :loading="savingSupplier" @click="handleQuickAddSupplier">
+                Simpan
+              </BaseButton>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-ink">Harga Bibit / Ekor (Rp)</label>
+            <input v-model="stockPricePerFish" type="number" min="0" step="10" class="h-9 w-full rounded-sm border border-border bg-surface px-2.5 text-xs tabular-nums" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-ink">Cara Bayar</label>
+            <select v-model="stockPaymentMode" class="h-9 w-full rounded-sm border border-border bg-surface px-2.5 text-xs">
+              <option value="cash">Tunai / Cash</option>
+              <option value="credit">Tempo / Utang</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rounded-sm border border-border bg-canvas px-3 py-2.5 text-xs space-y-1">
+          <div class="flex justify-between gap-2">
+            <span class="text-muted">Biomassa awal (otomatis)</span>
+            <span class="font-medium text-ink tabular-nums">
+              {{ stockBiomassPreview ? `${formatNumber(stockBiomassPreview, 2)} kg` : '—' }}
+            </span>
+          </div>
+          <div class="flex justify-between gap-2 pt-1 border-t border-border">
+            <span class="font-medium text-ink">Jumlah Total Bibit (otomatis)</span>
+            <span class="text-sm font-semibold text-navy tabular-nums">
+              {{ formatIDR(stockTotalCostPreview) }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="border-t border-border pt-3.5 grid grid-cols-3 gap-2.5">
         <div>
           <label class="mb-1 block text-xs font-medium text-ink">Target Bobot (g)</label>
           <input v-model="targetAbwG" type="number" step="1" min="1" class="h-9 w-full rounded-sm border border-border bg-surface px-2.5 text-xs tabular-nums" />

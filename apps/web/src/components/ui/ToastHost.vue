@@ -20,11 +20,11 @@ function iconFor(kind: 'info' | 'ok' | 'warn' | 'danger') {
 function classFor(kind: 'info' | 'ok' | 'warn' | 'danger') {
   switch (kind) {
     case 'ok':
-      return 'border-ok-border bg-ok-soft text-green-900'
+      return 'border-ok-border bg-ok-soft text-green-950'
     case 'warn':
-      return 'border-warn-border bg-warn-soft text-amber-900'
+      return 'border-warn-border bg-warn-soft text-amber-950'
     case 'danger':
-      return 'border-danger-border bg-danger-soft text-red-900'
+      return 'border-danger-border bg-danger-soft text-red-950'
     default:
       return 'border-border bg-surface text-ink'
   }
@@ -39,7 +39,7 @@ function classFor(kind: 'info' | 'ok' | 'warn' | 'danger') {
     <div
       v-for="toast in ui.toasts"
       :key="toast.id"
-      class="pointer-events-auto flex items-start justify-between gap-2 rounded-md border px-3 py-2.5 text-xs"
+      class="pointer-events-auto flex items-start justify-between gap-2 rounded-[8px] border px-3.5 py-2.5 text-xs shadow-xs"
       :class="classFor(toast.kind)"
     >
       <div class="flex items-start gap-2 min-w-0">
@@ -48,7 +48,7 @@ function classFor(kind: 'info' | 'ok' | 'warn' | 'danger') {
       </div>
       <button
         type="button"
-        class="rounded-sm p-0.5 opacity-70 hover:opacity-100 cursor-pointer"
+        class="rounded-[6px] p-0.5 opacity-70 hover:opacity-100 cursor-pointer"
         aria-label="Tutup notifikasi"
         @click="ui.dismissToast(toast.id)"
       >

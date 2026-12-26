@@ -22,13 +22,13 @@ const emit = defineEmits<{ retry: [] }>()
 const classes = computed(() => {
   switch (props.tone) {
     case 'warn':
-      return 'bg-warn-soft border-warn-border text-amber-900'
+      return 'bg-warn-soft border-warn-border text-amber-950'
     case 'danger':
-      return 'bg-danger-soft border-danger-border text-red-900'
+      return 'bg-danger-soft border-danger-border text-red-950'
     case 'offline':
       return 'bg-surface-subtle border-border-strong text-ink'
     default:
-      return 'bg-accent-soft border-blue-200 text-slate-900'
+      return 'bg-accent-soft border-accent-border text-brand'
   }
 })
 
@@ -48,7 +48,7 @@ const iconComponent = computed(() => {
 
 <template>
   <div
-    class="flex flex-wrap items-start justify-between gap-3 rounded-md border px-3.5 py-2.5 text-xs"
+    class="flex flex-wrap items-start justify-between gap-3 rounded-[8px] border px-4 py-3 text-xs"
     :class="classes"
     role="status"
   >
@@ -56,7 +56,7 @@ const iconComponent = computed(() => {
       <component :is="iconComponent" :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0" aria-hidden="true" />
       <div class="min-w-0 flex-1 [overflow-wrap:anywhere]">
         <p v-if="title" class="font-semibold">{{ title }}</p>
-        <p :class="title ? 'mt-0.5' : ''">{{ message }}</p>
+        <p :class="title ? 'mt-0.5 opacity-90' : ''">{{ message }}</p>
       </div>
     </div>
     <BaseButton v-if="retryable" size="sm" variant="secondary" @click="emit('retry')">

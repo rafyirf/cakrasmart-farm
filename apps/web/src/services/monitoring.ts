@@ -19,6 +19,24 @@ export interface SensorReadingRow {
   flags: PondLatestRow['flags']
 }
 
+export interface OperationalThresholds {
+  temperatureMin: number
+  temperatureMax: number
+  phMin: number
+  phMax: number
+  tdsBaseline: number | null
+  tdsDeviationPct: number
+}
+
+export const DEFAULT_THRESHOLDS: OperationalThresholds = {
+  temperatureMin: 26,
+  temperatureMax: 30,
+  phMin: 6.5,
+  phMax: 8.0,
+  tdsBaseline: null,
+  tdsDeviationPct: 20,
+}
+
 export const STALE_THRESHOLD_MS = 30_000
 export const OFFLINE_THRESHOLD_MS = 90_000
 
@@ -38,14 +56,58 @@ export interface ParameterEvaluation {
   reason?: string
 }
 
+export interface HistoryStats {
+  count: number
+  min: number | null
+  max: number | null
+  avg: number | null
+}
+
 /**
- * Evaluates sensor health SEPARATELY from water-quality status (PRD §5.3 & FR-04).
+ * Computes min / max / avg over valid non-null readings only.
+ */
+export function computeHistoryStats(
+  readings: SensorReadingRow[],
+  metric: SensorKind,
+): HistoryStats {
+  const validValues: number[] = []
+  for (const row of readings) {
+    const raw = row[metric]
+    const status = row.parameter_status?.[metric]
+    if (raw === null || raw === undefined || status === 'error' || status === 'uncalibrated') {
+      continue
+    }
+    const num = Number(raw)
+    if (Number.isFinite(num)) validValues.push(num)
+  }
+  if (validValues.length === 0) {
+    return { count: 0, min: null, max: null, avg: null }
+  }
+  let min = validValues[0]!
+  let max = validValues[0]!
+  let sum = 0
+  for (const v of validValues) {
+    if (v < min) min = v
+    if (v > max) max = v
+    sum += v
+  }
+  return {
+    count: validValues.length,
+    min,
+    max,
+    avg: sum / validValues.length,
+  }
+}
+
+/**
+ * Evaluates sensor health SEPARATELY from water-quality status.
  * Invalid/error/missing/uncalibrated readings NEVER produce a "normal" water status.
  */
 export function evaluateParameter(
   param: SensorKind,
   latest: PondLatestRow | undefined,
   nowMs: number,
+  thresholds: OperationalThresholds = DEFAULT_THRESHOLDS,
 ): ParameterEvaluation {
   if (!latest) {
     return { sensorStatus: 'missing', waterStatus: 'unknown', value: null }
@@ -81,30 +143,50 @@ export function evaluateParameter(
     return { sensorStatus: 'error', waterStatus: 'unknown', value: null, reason: 'invalid_number' }
   }
 
-  // Initial operational thresholds per PRD §5.3 (NOT universal diagnosis)
   if (param === 'temperature') {
-    if (num >= 26 && num <= 30) return { sensorStatus, waterStatus: 'normal', value: num }
-    if ((num >= 24 && num < 26) || (num > 30 && num <= 32)) {
+    if (num >= thresholds.temperatureMin && num <= thresholds.temperatureMax) {
+      return { sensorStatus, waterStatus: 'normal', value: num }
+    }
+    if (
+      (num >= thresholds.temperatureMin - 2 && num < thresholds.temperatureMin) ||
+      (num > thresholds.temperatureMax && num <= thresholds.temperatureMax + 2)
+    ) {
       return { sensorStatus, waterStatus: 'warning', value: num }
     }
     return { sensorStatus, waterStatus: 'critical', value: num }
   }
 
   if (param === 'ph') {
-    if (num >= 6.5 && num <= 8.0) return { sensorStatus, waterStatus: 'normal', value: num }
-    if ((num >= 6.0 && num < 6.5) || (num > 8.0 && num <= 9.0)) {
+    if (num >= thresholds.phMin && num <= thresholds.phMax) {
+      return { sensorStatus, waterStatus: 'normal', value: num }
+    }
+    if (
+      (num >= thresholds.phMin - 0.5 && num < thresholds.phMin) ||
+      (num > thresholds.phMax && num <= thresholds.phMax + 1.0)
+    ) {
       return { sensorStatus, waterStatus: 'warning', value: num }
     }
     return { sensorStatus, waterStatus: 'critical', value: num }
   }
 
-  // TDS without approved per-pond baseline MUST report 'unknown' (PRD AC-09)
-  return {
-    sensorStatus,
-    waterStatus: 'unknown',
-    value: num,
-    reason: 'baseline_not_set',
+  // TDS without baseline MUST report 'unknown'
+  if (thresholds.tdsBaseline === null || thresholds.tdsBaseline <= 0) {
+    return {
+      sensorStatus,
+      waterStatus: 'unknown',
+      value: num,
+      reason: 'baseline_not_set',
+    }
   }
+
+  const deviationPct = (Math.abs(num - thresholds.tdsBaseline) / thresholds.tdsBaseline) * 100
+  if (deviationPct <= thresholds.tdsDeviationPct) {
+    return { sensorStatus, waterStatus: 'normal', value: num }
+  }
+  if (deviationPct <= thresholds.tdsDeviationPct * 1.5) {
+    return { sensorStatus, waterStatus: 'warning', value: num }
+  }
+  return { sensorStatus, waterStatus: 'critical', value: num }
 }
 
 export function evaluateConnectionState(
@@ -117,6 +199,36 @@ export function evaluateConnectionState(
   if (ageMs > OFFLINE_THRESHOLD_MS) return 'offline'
   if (ageMs > STALE_THRESHOLD_MS) return 'stale'
   return 'live'
+}
+
+export function loadStoredThresholds(farmId: string, pondId: string): OperationalThresholds {
+  try {
+    const raw = localStorage.getItem(`cakra_thresholds_${farmId}_${pondId}`)
+    if (!raw) return { ...DEFAULT_THRESHOLDS }
+    const parsed = JSON.parse(raw) as Partial<OperationalThresholds>
+    return {
+      temperatureMin: Number.isFinite(parsed.temperatureMin) ? Number(parsed.temperatureMin) : DEFAULT_THRESHOLDS.temperatureMin,
+      temperatureMax: Number.isFinite(parsed.temperatureMax) ? Number(parsed.temperatureMax) : DEFAULT_THRESHOLDS.temperatureMax,
+      phMin: Number.isFinite(parsed.phMin) ? Number(parsed.phMin) : DEFAULT_THRESHOLDS.phMin,
+      phMax: Number.isFinite(parsed.phMax) ? Number(parsed.phMax) : DEFAULT_THRESHOLDS.phMax,
+      tdsBaseline: parsed.tdsBaseline && Number.isFinite(parsed.tdsBaseline) && parsed.tdsBaseline > 0 ? Number(parsed.tdsBaseline) : null,
+      tdsDeviationPct: Number.isFinite(parsed.tdsDeviationPct) && Number(parsed.tdsDeviationPct) > 0 ? Number(parsed.tdsDeviationPct) : DEFAULT_THRESHOLDS.tdsDeviationPct,
+    }
+  } catch {
+    return { ...DEFAULT_THRESHOLDS }
+  }
+}
+
+export function saveStoredThresholds(
+  farmId: string,
+  pondId: string,
+  thresholds: OperationalThresholds,
+): void {
+  try {
+    localStorage.setItem(`cakra_thresholds_${farmId}_${pondId}`, JSON.stringify(thresholds))
+  } catch {
+    // ignore storage quota errors
+  }
 }
 
 export async function fetchMonitoringSnapshot(farmId: string): Promise<{

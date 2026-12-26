@@ -156,8 +156,8 @@ onMounted(loadAll)
     <StateBanner
       v-if="rpcMissing"
       tone="warn"
-      title="RPC persediaan belum terpasang"
-      message="Jalankan file supabase/proposed_migrations/202612260003_inventory_rpcs.sql di SQL Editor Supabase untuk mengaktifkan stok awal, penerimaan pembelian, dan tampilan aman operator."
+      title="Layanan persediaan belum aktif"
+      message="Hubungi administrator untuk mengaktifkan fitur penyimpanan stok."
     />
 
     <StateBanner
@@ -190,9 +190,9 @@ onMounted(loadAll)
       />
       <KpiCard
         v-if="farm.isOwner"
-        label="Total Nilai Persediaan (Owner)"
+        label="Total Nilai Persediaan"
         :value="formatIDR(totalValue)"
-        hint="Rekonsiliasi dengan buku besar 1200"
+        hint="Akumulasi nilai bahan di gudang"
         :loading="loading"
       />
       <KpiCard
@@ -236,7 +236,7 @@ onMounted(loadAll)
         title="Belum ada saldo persediaan"
         description="Mulai dengan menambahkan Satuan (kg), Lokasi Gudang, dan Item Pakan di Master Data, lalu klik Stok Awal atau Penerimaan Pembelian."
       />
-      <div v-else class="rounded-md border border-border bg-surface overflow-hidden">
+      <div v-else class="card-surface overflow-hidden">
         <div class="overflow-x-auto">
           <table class="data-table">
             <thead>
@@ -301,7 +301,7 @@ onMounted(loadAll)
         title="Belum ada mutasi stok"
         description="Mutasi masuk/keluar bersifat immutable dan selalu tertaut ke jurnal seimbang."
       />
-      <div v-else class="rounded-md border border-border bg-surface overflow-hidden">
+      <div v-else class="card-surface overflow-hidden">
         <div class="overflow-x-auto">
           <table class="data-table">
             <thead>

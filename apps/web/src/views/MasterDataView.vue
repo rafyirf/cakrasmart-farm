@@ -21,7 +21,7 @@ const ui = useUiStore()
 const sections: MasterSectionMeta[] = [
   { slug: 'ikan', label: 'Jenis Ikan', description: 'Spesies, ukuran, dan bobot awal referensi.', ownerOnly: false },
   { slug: 'satuan', label: 'Satuan', description: 'Unit dasar dan faktor konversi per dimensi.', ownerOnly: false },
-  { slug: 'pakan', label: 'Katalog Pakan', description: 'Operator hanya melihat data non-harga melalui RPC list_feed_catalog.', ownerOnly: false },
+  { slug: 'pakan', label: 'Katalog Pakan', description: 'Daftar SKU pakan aktif beserta kemasan.', ownerOnly: false },
   { slug: 'lokasi', label: 'Lokasi Gudang', description: 'Gudang dan titik penyimpanan stok.', ownerOnly: false },
   { slug: 'standar', label: 'Standar Budidaya', description: 'Target FCR, SR, dan feeding rate berversi.', ownerOnly: false },
   { slug: 'item', label: 'Semua Item (Owner)', description: 'Pakan, bibit, treatment, dan supply dengan harga referensi.', ownerOnly: true },
@@ -281,10 +281,10 @@ watch([() => farm.currentFarmId, currentSlug], loadSection, { immediate: true })
     <EmptyState
       v-else-if="filteredRows.length === 0"
       :title="`Belum ada data ${currentMeta.label}`"
-      description="Tambahkan data referensi melalui RPC owner setelah migrasi inkremental ditinjau dan diterapkan di Supabase."
+      description="Tambahkan data referensi baru untuk mulai digunakan pada operasional farm."
     />
 
-    <div v-else class="rounded-md border border-border bg-surface overflow-hidden">
+    <div v-else class="card-surface overflow-hidden">
       <div class="overflow-x-auto">
         <table class="data-table">
           <thead>

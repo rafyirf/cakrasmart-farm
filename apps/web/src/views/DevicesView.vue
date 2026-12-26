@@ -55,10 +55,9 @@ onMounted(loadDevices)
   <div class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-lg font-semibold text-navy">Perangkat IoT (Owner)</h1>
-        <p class="text-xs text-muted">
-          Pembacaan aman tanpa kolom <code>token_hash</code>. Endpoint ingestion:
-          <code>/functions/v1/iot-telemetry</code>
+        <h1 class="text-lg font-semibold tracking-tight text-ink">Perangkat IoT</h1>
+        <p class="mt-0.5 text-xs text-muted">
+          Status konektivitas dan versi firmware perangkat sensor di seluruh kolam.
         </p>
       </div>
       <BaseButton size="sm" :loading="loading" @click="loadDevices">
@@ -70,8 +69,8 @@ onMounted(loadDevices)
     <StateBanner
       v-if="rpcMissing"
       tone="warn"
-      title="RPC list_devices_safe belum terpasang"
-      message="Tabel public.devices sengaja diblokir dari akses klien langsung untuk melindungi token_hash. Terapkan usulan migrasi inkremental list_devices_safe setelah inspeksi database live selesai."
+      title="Data perangkat belum tersedia"
+      message="Hubungi administrator untuk mengaktifkan pembacaan daftar perangkat IoT."
     />
 
     <StateBanner v-else-if="error" tone="danger" :message="error.message" retryable @retry="loadDevices" />
@@ -84,10 +83,10 @@ onMounted(loadDevices)
       v-else-if="devices.length === 0"
       :icon="Cpu"
       title="Belum ada perangkat terdaftar"
-      description="Antarmuka registrasi perangkat, pemetaan sensor ke kolam, dan log kalibrasi akan dilengkapi pada Fase 3."
+      description="Perangkat yang sudah terhubung ke farm akan tampil di sini."
     />
 
-    <div v-else class="rounded-md border border-border bg-surface overflow-hidden">
+    <div v-else class="card-surface overflow-hidden">
       <div class="overflow-x-auto">
         <table class="data-table">
           <thead>

@@ -21,18 +21,18 @@ const props = withDefaults(
 const variantClasses = computed(() => {
   switch (props.variant) {
     case 'primary':
-      return 'bg-navy text-white border-navy hover:bg-navy-hover disabled:opacity-50'
+      return 'bg-brand text-white border-brand hover:bg-brand-hover disabled:opacity-50'
     case 'danger':
-      return 'bg-danger text-white border-danger hover:bg-red-700 disabled:opacity-50'
+      return 'bg-danger text-white border-danger hover:bg-red-800 disabled:opacity-50'
     case 'ghost':
-      return 'bg-transparent text-ink border-transparent hover:bg-surface-subtle disabled:opacity-50'
+      return 'bg-transparent text-muted border-transparent hover:bg-surface-subtle hover:text-ink disabled:opacity-50'
     default:
-      return 'bg-surface text-ink border-border hover:bg-canvas disabled:opacity-50'
+      return 'bg-surface text-ink border-border hover:bg-canvas hover:border-border-strong disabled:opacity-50'
   }
 })
 
 const sizeClasses = computed(() =>
-  props.size === 'sm' ? 'h-8 px-2.5 text-xs gap-1.5' : 'h-9 px-3.5 text-[13px] gap-2',
+  props.size === 'sm' ? 'h-8 px-3 text-xs gap-1.5' : 'h-9 px-4 text-[13px] gap-2',
 )
 </script>
 
@@ -40,7 +40,7 @@ const sizeClasses = computed(() =>
   <button
     :type="type"
     :disabled="disabled || loading"
-    class="inline-flex items-center justify-center rounded-sm border font-medium transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+    class="inline-flex items-center justify-center rounded-[6px] border font-medium transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
     :class="[variantClasses, sizeClasses]"
   >
     <span

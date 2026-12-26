@@ -136,7 +136,7 @@ async function handleQuickAddItem() {
     emit('refsChanged')
   } catch (err) {
     if (isRpcNotDeployedError(err, 'upsert_master_item') || isRpcNotDeployedError(err, 'upsert_master_unit')) {
-      errorMessage.value = 'Jalankan file supabase/proposed_migrations/202612260002_master_crud_rpcs.sql di SQL Editor Supabase terlebih dahulu.'
+      errorMessage.value = 'Layanan penambahan item belum aktif. Hubungi administrator.'
     } else {
       errorMessage.value = normalizeError(err).message
     }
@@ -163,7 +163,7 @@ async function handleQuickAddLocation() {
     emit('refsChanged')
   } catch (err) {
     if (isRpcNotDeployedError(err, 'upsert_inventory_location')) {
-      errorMessage.value = 'Jalankan file supabase/proposed_migrations/202612260002_master_crud_rpcs.sql di SQL Editor Supabase terlebih dahulu.'
+      errorMessage.value = 'Layanan penambahan item belum aktif. Hubungi administrator.'
     } else {
       errorMessage.value = normalizeError(err).message
     }
@@ -192,7 +192,7 @@ async function handleQuickAddSupplier() {
     emit('refsChanged')
   } catch (err) {
     if (isRpcNotDeployedError(err, 'upsert_master_supplier')) {
-      errorMessage.value = 'Jalankan file supabase/proposed_migrations/202612260002_master_crud_rpcs.sql di SQL Editor Supabase terlebih dahulu.'
+      errorMessage.value = 'Layanan penambahan item belum aktif. Hubungi administrator.'
     } else {
       errorMessage.value = normalizeError(err).message
     }
@@ -336,8 +336,8 @@ async function handleSubmit() {
     <StateBanner
       v-if="rpcMissing"
       tone="warn"
-      title="Fitur penyimpanan stok belum aktif di database"
-      message="Jalankan file supabase/proposed_migrations/202612260003_inventory_rpcs.sql di SQL Editor Supabase sekali saja."
+      title="Layanan penyimpanan stok belum aktif"
+      message="Hubungi administrator untuk mengaktifkan fitur pencatatan stok."
       class="mb-4"
     />
 

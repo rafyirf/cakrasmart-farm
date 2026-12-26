@@ -16,13 +16,13 @@ withDefaults(
 
 <template>
   <div
-    class="flex flex-col items-center justify-center rounded-md border border-dashed border-border-strong bg-surface px-6 py-10 text-center"
+    class="flex flex-col items-center justify-center rounded-[8px] border border-dashed border-border-strong bg-surface px-6 py-10 text-center"
   >
     <component
       :is="icon ?? Inbox"
       :size="24"
       :stroke-width="1.5"
-      class="text-subtle mb-2.5"
+      class="text-subtle mb-2"
       aria-hidden="true"
     />
     <h3 class="text-sm font-semibold text-ink">{{ title }}</h3>
