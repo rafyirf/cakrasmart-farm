@@ -1,0 +1,1 @@
+Reference CSV from earlier user-supplied catalog, not current purchase prices or live inventory. FF 999 pack weight intentionally blank until confirmed. Validate mapping and unit conversions before import. SQL seed only loads one sample feed and reconciled opening stock for deterministic integration tests; do not run either into production blindly.

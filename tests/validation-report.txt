@@ -1,0 +1,20 @@
+✔ AC03 pond volume and invalid dimensions (1.712019ms)
+✔ AC10 fish population, sampling and biomass (0.330868ms)
+✔ AC11 FCR, ADG, SGR and daily feed (3.804811ms)
+✔ partial harvest and transfers included in net gain (0.524398ms)
+✔ AC13 exact MWA and residual (1.51699ms)
+✔ AC20 exact allocation, deterministic remainder (0.506357ms)
+✔ AC23 final financial preview (2.48534ms)
+✔ undefined values fail safely (0.339879ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 445.968044
+Telemetry: example accepted; four invalid cases rejected
+OpenAPI YAML parsed: 30 paths; feeding example accepted
+SQL STATIC checks: 56 tables, FK target names resolved, all RLS enabled; no broad client write grants, device table withheld.
+NOT EXECUTED: PostgreSQL syntax/runtime, RLS behavior, RPC concurrency, actual Supabase, firmware, UAT.

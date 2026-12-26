@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {roundPondLiters,rectangularPondLiters,abw,population,biomass,sr,fcr,adg,sgr,feedingDaily,sizePerKg,projectHarvest,hpp,margin,roi,issueMWA,allocateCents} from '../packages/domain/formulas.mjs';
+const near=(actual,expected,eps=1e-7)=>assert.ok(Math.abs(actual-expected)<eps,`${actual} != ${expected}`);
+test('AC03 pond volume and invalid dimensions',()=>{near(roundPondLiters(3,.8),5654.866776461628);assert.equal(rectangularPondLiters(4,2,1),8000);assert.equal(roundPondLiters(0,1),null);});
+test('AC10 fish population, sampling and biomass',()=>{const n=population({stocked:10000,mortality:500});assert.equal(n,9500);assert.equal(abw(800,10),80);assert.equal(biomass(n,80),760);assert.equal(sr({alive:n,stocked:10000}),95);assert.equal(population({stocked:10,mortality:11}),null);});
+test('AC11 FCR, ADG, SGR and daily feed',()=>{near(fcr({feed:850,start:30,end:760}),850/730);near(adg(3,80,35),2.2);near(sgr(3,80,35),100*Math.log(80/3)/35);near(feedingDaily(760,1.5),11.4);assert.equal(sizePerKg(80),12.5);});
+test('partial harvest and transfers included in net gain',()=>{near(fcr({feed:100,start:100,end:150,harvest:40,inbound:20,outbound:10}),1.25);assert.equal(fcr({feed:1,start:100,end:99}),null);assert.equal(sr({alive:80,harvested:10,externalOut:10,stocked:100}),100);});
+test('AC13 exact MWA and residual',()=>{const r=issueMWA(300000000n,420500000n,15000000n);assert.deepEqual(r,{remainingQty:285000000n,remainingValue:399475000n,cost:21025000n});assert.deepEqual(issueMWA(1n,7n,1n),{remainingQty:0n,remainingValue:0n,cost:7n});assert.throws(()=>issueMWA(2n,3n,4n));});
+test('AC20 exact allocation, deterministic remainder',()=>{const r=allocateCents(100000000n,[3000n,2500n,2000n,1500n]);assert.equal(r.reduce((a,b)=>a+b,0n),100000000n);assert.deepEqual(allocateCents(1n,[1n,1n,1n]),[1n,0n,0n]);assert.throws(()=>allocateCents(3n,[0n]));});
+test('AC23 final financial preview',()=>{assert.equal(hpp(18500000,1250),14800);assert.equal(margin(6500000,25000000),26);near(roi(6500000,18500000),35.13513513513514);assert.equal(projectHarvest(10000,95,8),1187.5);});
+test('undefined values fail safely',()=>{assert.equal(abw(10,0),null);assert.equal(hpp(1,0),null);assert.equal(margin(1,0),null);assert.equal(projectHarvest(10,110,8),null);assert.equal(sr({alive:0,stocked:0}),null);});

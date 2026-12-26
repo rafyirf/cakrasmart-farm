@@ -1,0 +1,7 @@
+sku,name,protein_pct,pack_kg,reference_price_idr,notes
+DEMO-FF999,FF 999,35,,265000,Berat kemasan belum dikonfirmasi
+DEMO-HAIDA1,Haida -1,35,20,380000,Harga referensi lama
+DEMO-SNA1,SNA -1,33,20,295000,Harga referensi lama
+DEMO-SNA2,SNA -2,32,30,420500,Harga referensi lama
+DEMO-SNA3,SNA -3,32,30,415500,Harga referensi lama
+DEMO-7811,781 -1,31,20,328000,Harga referensi lama

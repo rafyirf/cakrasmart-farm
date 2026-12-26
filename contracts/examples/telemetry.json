@@ -1,0 +1,15 @@
+{
+  "batch_id":"demo:boot-01:1",
+  "device_id":"10000000-0000-4000-8000-000000000010",
+  "firmware_version":"1.0.0-demo",
+  "measured_at":"2026-12-25T09:00:00Z",
+  "time_synced":true,
+  "wifi_rssi":-55,
+  "readings":[{
+    "pond_id":"10000000-0000-4000-8000-000000000006",
+    "temperature":{"value":28.4,"status":"valid","sensor_id":"10000000-0000-4000-8000-000000000011"},
+    "ph":{"value":7.2,"status":"valid","sensor_id":"10000000-0000-4000-8000-000000000012"},
+    "tds":{"value":null,"status":"error","sensor_id":"10000000-0000-4000-8000-000000000013","reason":"adc_saturation"},
+    "calibration_versions":{"ph":2,"tds":1}
+  }]
+}

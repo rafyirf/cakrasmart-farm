@@ -1,0 +1,963 @@
+openapi: 3.1.0
+info:
+  title: Cakra Smart Farm API - starter contracts
+  version: 1.0.0
+  description: Proposed contracts; no deployed HTTP endpoints. All planned operations
+    require server-side validation; reference feeding RPC supplied.
+servers:
+- url: https://example.invalid/v1
+paths:
+  /iot/telemetry:
+    post:
+      security:
+      - deviceToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./telemetry.schema.json
+      responses:
+        '200':
+          description: Accepted or duplicate batch
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+  /iot/heartbeat:
+    post:
+      security:
+      - deviceToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - device_id
+              - firmware_version
+              properties:
+                device_id:
+                  type: string
+                  format: uuid
+                firmware_version:
+                  type: string
+                wifi_rssi:
+                  type: integer
+      responses:
+        '200':
+          description: Heartbeat received
+        '401':
+          $ref: '#/components/responses/Error'
+  /iot/config:
+    get:
+      security:
+      - deviceToken: []
+      responses:
+        '200':
+          description: Scoped sensor assignments calibration and intervals
+        '401':
+          $ref: '#/components/responses/Error'
+  /ponds/{id}/latest:
+    get:
+      security:
+      - humanJwt: []
+      parameters:
+      - $ref: '#/components/parameters/PondId'
+      responses:
+        '200':
+          description: Current per-parameter value/status/measurement time and stale
+            flag
+        '404':
+          $ref: '#/components/responses/Error'
+  /ponds/{id}/history:
+    get:
+      security:
+      - humanJwt: []
+      parameters:
+      - $ref: '#/components/parameters/PondId'
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Paginated history
+          null and quality flags retained: null
+        '404':
+          $ref: '#/components/responses/Error'
+  /feeding:
+    post:
+      security:
+      - humanJwt: []
+      parameters:
+      - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - cycle_pond_id
+              - item_id
+              - location_id
+              - qty_kg
+              - event_at
+              properties:
+                cycle_pond_id:
+                  type: string
+                  format: uuid
+                item_id:
+                  type: string
+                  format: uuid
+                location_id:
+                  type: string
+                  format: uuid
+                qty_kg:
+                  type: number
+                  exclusiveMinimum: 0
+                  maximum: 100000000
+                event_at:
+                  type: string
+                  format: date-time
+                response:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: Posted or duplicate. actual_cost owner only, qty_remaining
+            first post only.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - event_id
+                - journal_id
+                - status
+                - duplicate
+                properties:
+                  event_id:
+                    type: string
+                    format: uuid
+                  journal_id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                  duplicate:
+                    type: boolean
+                  qty_remaining:
+                    type: number
+                  actual_cost:
+                    type: number
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /ponds:
+    get:
+      description: List authorized ponds — planned, not implemented.
+      security: &id002
+      - humanJwt: []
+      responses:
+        '200':
+          description: Authorized result
+        '403': &id001
+          $ref: '#/components/responses/Error'
+        '409': *id001
+        '422': *id001
+  /master/{type}:
+    get:
+      description: List master data by allowlisted type — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      parameters:
+      - name: type
+        in: path
+        required: true
+        schema: &id003
+          type: string
+          minLength: 1
+    post:
+      description: Owner creates master data after validating kind-specific schema
+        — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - record
+              properties:
+                record:
+                  type: object
+              additionalProperties: false
+      parameters:
+      - name: type
+        in: path
+        required: true
+        schema: *id003
+      - &id005
+        $ref: '#/components/parameters/Idempotency'
+  /master/{type}/{id}:
+    patch:
+      description: Owner edit or archive; no destructive deletes — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - changes
+              properties:
+                changes:
+                  type: object
+              additionalProperties: false
+      parameters:
+      - name: type
+        in: path
+        required: true
+        schema: *id003
+      - &id006
+        name: id
+        in: path
+        required: true
+        schema: &id004
+          type: string
+          format: uuid
+  /cycles:
+    post:
+      description: Create draft cycle — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - code
+              - fish_type_id
+              - pond_ids
+              - planned_start
+              - target_abw_g
+              properties:
+                code: *id003
+                fish_type_id: *id004
+                pond_ids:
+                  type: array
+                  minItems: 1
+                  items: *id004
+                planned_start: &id010
+                  type: string
+                  format: date
+                target_abw_g: &id007
+                  type: number
+                  exclusiveMinimum: 0
+              additionalProperties: false
+      parameters:
+      - *id005
+  /cycles/{id}/activate:
+    post:
+      description: Approve start and lock cohort availability — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: []
+              properties: {}
+              additionalProperties: false
+      parameters:
+      - *id006
+      - *id005
+  /stocking:
+    post:
+      description: Post stock and WIP — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - cycle_pond_id
+              - count
+              - total_biomass_kg
+              - cost
+              - event_at
+              properties:
+                cycle_pond_id: *id004
+                count: &id008
+                  type: integer
+                  minimum: 1
+                total_biomass_kg: *id007
+                cost: &id011
+                  type: number
+                  minimum: 0
+                event_at: &id009
+                  type: string
+                  format: date-time
+              additionalProperties: false
+      parameters:
+      - *id005
+  /sampling:
+    post:
+      description: Record sample — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - cycle_pond_id
+              - sample_count
+              - total_g
+              - event_at
+              properties:
+                cycle_pond_id: *id004
+                sample_count: *id008
+                total_g: *id007
+                event_at: *id009
+              additionalProperties: false
+      parameters:
+      - *id005
+  /mortality:
+    post:
+      description: Post mortality event — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - cycle_pond_id
+              - count
+              - event_at
+              properties:
+                cycle_pond_id: *id004
+                count: *id008
+                event_at: *id009
+                notes: *id003
+              additionalProperties: false
+      parameters:
+      - *id005
+  /transfers:
+    post:
+      description: Atomic transfer count, biomass and carried WIP — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - source_cycle_pond_id
+              - destination_cycle_pond_id
+              - count
+              - biomass_kg
+              - event_at
+              properties:
+                source_cycle_pond_id: *id004
+                destination_cycle_pond_id: *id004
+                count: *id008
+                biomass_kg: *id007
+                event_at: *id009
+              additionalProperties: false
+      parameters:
+      - *id005
+  /treatments:
+    post:
+      description: Consume treatment stock — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - cycle_pond_id
+              - item_id
+              - location_id
+              - qty
+              - event_at
+              properties:
+                cycle_pond_id: *id004
+                item_id: *id004
+                location_id: *id004
+                qty: *id007
+                event_at: *id009
+              additionalProperties: false
+      parameters:
+      - *id005
+  /purchases:
+    post:
+      description: Receive goods and post cash/payable — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - supplier_id
+              - event_date
+              - items
+              properties:
+                supplier_id: *id004
+                event_date: *id010
+                due_date: *id010
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    properties:
+                      item_id: *id004
+                      location_id: *id004
+                      qty_base: *id007
+                      landed_cost: *id011
+                    required:
+                    - item_id
+                    - location_id
+                    - qty_base
+                    - landed_cost
+                    additionalProperties: false
+              additionalProperties: false
+      parameters:
+      - *id005
+  /inventory/adjustments:
+    post:
+      description: Owner approves inventory correction — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - item_id
+              - location_id
+              - qty_delta
+              - reason
+              - event_at
+              properties:
+                item_id: *id004
+                location_id: *id004
+                qty_delta:
+                  type: number
+                  not:
+                    const: 0
+                reason: *id003
+                event_at: *id009
+              additionalProperties: false
+      parameters:
+      - *id005
+  /harvests:
+    post:
+      description: Post harvested lot with WIP allocation — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - cycle_pond_id
+              - count
+              - count_quality
+              - net_kg
+              - event_at
+              properties:
+                cycle_pond_id: *id004
+                count: *id008
+                count_quality:
+                  enum:
+                  - actual
+                  - estimated
+                net_kg: *id007
+                grade: *id003
+                event_at: *id009
+              additionalProperties: false
+      parameters:
+      - *id005
+  /sales:
+    post:
+      description: Sale lot; record income and COGS — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - customer_id
+              - event_date
+              - items
+              properties:
+                customer_id: *id004
+                event_date: *id010
+                due_date: *id010
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    properties:
+                      harvest_lot_id: *id004
+                      qty_kg: *id007
+                      price_kg: *id011
+                      discount: *id011
+                    required:
+                    - harvest_lot_id
+                    - qty_kg
+                    - price_kg
+                    - discount
+                    additionalProperties: false
+              additionalProperties: false
+      parameters:
+      - *id005
+  /payments:
+    post:
+      description: Settle invoice — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - invoice_id
+              - account_id
+              - amount
+              - payment_date
+              properties:
+                invoice_id: *id004
+                account_id: *id004
+                amount: *id007
+                payment_date: *id010
+              additionalProperties: false
+      parameters:
+      - *id005
+  /expenses:
+    post:
+      description: Post direct or shared expense — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - category_id
+              - amount
+              - account_id
+              - event_at
+              properties:
+                category_id: *id004
+                amount: *id007
+                account_id: *id004
+                cycle_pond_id: *id004
+                event_at: *id009
+              additionalProperties: false
+      parameters:
+      - *id005
+  /budgets:
+    post:
+      description: Create budget version — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - cycle_id
+              - items
+              properties:
+                cycle_id: *id004
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    properties:
+                      category_id: *id004
+                      planned_qty: *id011
+                      planned_unit_cost: *id011
+                    required:
+                    - category_id
+                    - planned_qty
+                    - planned_unit_cost
+                    additionalProperties: false
+              additionalProperties: false
+      parameters:
+      - *id005
+  /allocations:
+    post:
+      description: Allocate shared pool — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - pool_id
+              - weights
+              properties:
+                pool_id: *id004
+                weights:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    properties:
+                      cycle_pond_id: *id004
+                      weight: *id011
+                    required:
+                    - cycle_pond_id
+                    - weight
+                    additionalProperties: false
+              additionalProperties: false
+      parameters:
+      - *id005
+  /assets/depreciate:
+    post:
+      description: Owner posts period depreciation — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - asset_ids
+              - period
+              properties:
+                asset_ids:
+                  type: array
+                  minItems: 1
+                  items: *id004
+                period: *id010
+              additionalProperties: false
+      parameters:
+      - *id005
+  /journals/{id}/reverse:
+    post:
+      description: Owner posts authorized reversal — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - reason
+              properties:
+                reason: *id003
+              additionalProperties: false
+      parameters:
+      - *id006
+      - *id005
+  /reports/cycles/{id}:
+    get:
+      description: Actual and forecast report — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      parameters:
+      - *id006
+      - name: as_of
+        in: query
+        schema: *id009
+  /reports/finance:
+    get:
+      description: Cashflow P&L ledger aging and budget — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      parameters:
+      - name: report
+        in: query
+        required: true
+        schema:
+          enum:
+          - cashflow
+          - pnl
+          - ledger
+          - aging
+          - budget
+      - name: from
+        in: query
+        schema: *id010
+      - name: to
+        in: query
+        schema: *id010
+  /cycles/{id}/close:
+    post:
+      description: Validate reconciliation, freeze and snapshot — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - reason
+              properties:
+                reason: *id003
+              additionalProperties: false
+      parameters:
+      - *id006
+      - *id005
+  /alerts/{id}:
+    patch:
+      description: Acknowledge or resolve authorized alert — planned, not implemented.
+      security: *id002
+      responses:
+        '200':
+          description: Authorized result
+        '403': *id001
+        '409': *id001
+        '422': *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - status
+              properties:
+                status:
+                  enum:
+                  - acknowledged
+                  - resolved
+              additionalProperties: false
+      parameters:
+      - *id006
+components:
+  securitySchemes:
+    humanJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    deviceToken:
+      type: apiKey
+      in: header
+      name: X-Device-Token
+  parameters:
+    PondId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Idempotency:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+  responses:
+    Error:
+      description: Request rejected with a non-sensitive code
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - code
+            - message
+            properties:
+              code:
+                type: string
+              message:
+                type: string
+              request_id:
+                type: string
