@@ -1,0 +1,26 @@
+{
+  "name": "Cakra Smart Farm",
+  "short_name": "Cakra Farm",
+  "description": "Operasional budidaya, persediaan, keuangan, dan monitoring kualitas air Cakra Tirta Abadi Farm.",
+  "lang": "id",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F7F8FA",
+  "theme_color": "#064E4E",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

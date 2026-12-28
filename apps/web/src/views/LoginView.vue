@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Eye, EyeOff } from '@lucide/vue'
+import { Eye, EyeOff, MailCheck } from '@lucide/vue'
 import { useAuthStore } from '@/stores/auth'
 import { useFarmStore } from '@/stores/farm'
 import { isSupabaseConfigured } from '@/services/supabase'
@@ -15,38 +15,122 @@ const router = useRouter()
 const auth = useAuthStore()
 const farm = useFarmStore()
 
+const mode = ref<'login' | 'register'>('login')
+const fullName = ref('')
 const email = ref('')
 const password = ref('')
+const confirmPassword = ref('')
 const showPassword = ref(false)
 const formError = ref('')
+const verificationSentEmail = ref('')
+const resendSuccess = ref(false)
+
+function switchMode(next: 'login' | 'register') {
+  mode.value = next
+  formError.value = ''
+  resendSuccess.value = false
+}
 
 async function handleSubmit() {
   formError.value = ''
+  resendSuccess.value = false
+
   if (!email.value.trim() || !password.value) {
     formError.value = 'Email dan kata sandi wajib diisi.'
     return
   }
 
-  const ok = await auth.signInWithPassword(email.value, password.value)
-  if (!ok) {
-    formError.value = auth.error?.message ?? 'Gagal masuk. Periksa kredensial Anda.'
+  if (mode.value === 'login') {
+    const ok = await auth.signInWithPassword(email.value, password.value)
+    if (!ok) {
+      formError.value = auth.error?.message ?? 'Gagal masuk. Periksa kredensial Anda.'
+      return
+    }
+    if (!farm.hasMembership) {
+      router.replace('/onboarding')
+      return
+    }
+    router.replace(sanitizeRedirectPath(route.query.next))
     return
   }
 
-  if (!farm.hasMembership) {
-    router.replace('/onboarding')
+  // Register mode
+  if (!fullName.value.trim()) {
+    formError.value = 'Nama lengkap wajib diisi.'
+    return
+  }
+  if (password.value.length < 8) {
+    formError.value = 'Kata sandi minimal 8 karakter.'
+    return
+  }
+  if (password.value !== confirmPassword.value) {
+    formError.value = 'Konfirmasi kata sandi tidak sama.'
     return
   }
 
-  router.replace(sanitizeRedirectPath(route.query.next))
+  const res = await auth.signUpWithEmail(email.value, password.value, fullName.value)
+  if (!res.ok) {
+    formError.value = auth.error?.message ?? 'Gagal mendaftarkan akun.'
+    return
+  }
+
+  if (res.needsVerification) {
+    verificationSentEmail.value = email.value.trim()
+    password.value = ''
+    confirmPassword.value = ''
+    return
+  }
+
+  router.replace(farm.hasMembership ? sanitizeRedirectPath(route.query.next) : '/onboarding')
+}
+
+async function handleResend() {
+  const target = verificationSentEmail.value || email.value.trim()
+  if (!target) return
+  resendSuccess.value = false
+  formError.value = ''
+  const ok = await auth.resendVerificationEmail(target)
+  if (ok) {
+    resendSuccess.value = true
+  } else {
+    formError.value = auth.error?.message ?? 'Gagal mengirim ulang email verifikasi.'
+  }
 }
 </script>
 
 <template>
   <div class="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
     <div class="card-surface w-full max-w-sm p-6">
-      <div class="mb-6">
+      <div class="mb-5">
         <BrandLogo :size="36" subtitle="Cakra Tirta Abadi Farm" />
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="mb-5 grid grid-cols-2 gap-1 rounded-[6px] border border-border bg-canvas p-0.5">
+        <button
+          type="button"
+          class="h-8 rounded-[5px] text-xs font-medium cursor-pointer transition-colors"
+          :class="
+            mode === 'login'
+              ? 'bg-surface text-brand border border-border shadow-xs'
+              : 'text-muted hover:text-ink border border-transparent'
+          "
+          @click="switchMode('login')"
+        >
+          Masuk
+        </button>
+        <button
+          type="button"
+          class="h-8 rounded-[5px] text-xs font-medium cursor-pointer transition-colors"
+          :class="
+            mode === 'register'
+              ? 'bg-surface text-brand border border-border shadow-xs'
+              : 'text-muted hover:text-ink border border-transparent'
+          "
+          @click="switchMode('register')"
+        >
+          Daftar Akun
+        </button>
       </div>
 
       <StateBanner
@@ -57,9 +141,57 @@ async function handleSubmit() {
         class="mb-4"
       />
 
+      <!-- Verification sent card -->
+      <div
+        v-if="verificationSentEmail"
+        class="mb-4 rounded-[8px] border border-accent-border bg-accent-soft p-4 text-xs text-brand space-y-2.5"
+      >
+        <div class="flex items-start gap-2">
+          <MailCheck :size="18" :stroke-width="1.75" class="shrink-0 mt-0.5" />
+          <div>
+            <p class="font-semibold">Cek email untuk verifikasi</p>
+            <p class="mt-0.5 opacity-90">
+              Kami telah mengirim tautan verifikasi ke
+              <strong>{{ verificationSentEmail }}</strong>.
+              Klik tautan tersebut, lalu kembali untuk masuk.
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <BaseButton size="sm" variant="secondary" :loading="auth.loading" @click="handleResend">
+            Kirim ulang email
+          </BaseButton>
+          <BaseButton
+            size="sm"
+            variant="ghost"
+            @click="verificationSentEmail = ''; switchMode('login')"
+          >
+            Kembali ke Masuk
+          </BaseButton>
+        </div>
+        <p v-if="resendSuccess" class="text-[11px] font-medium text-ok">
+          Email verifikasi telah dikirim ulang.
+        </p>
+      </div>
+
       <StateBanner v-if="formError" tone="danger" :message="formError" class="mb-4" />
 
-      <form class="space-y-4" novalidate @submit.prevent="handleSubmit">
+      <form v-if="!verificationSentEmail" class="space-y-3.5" novalidate @submit.prevent="handleSubmit">
+        <div v-if="mode === 'register'">
+          <label for="reg-name" class="mb-1 block text-xs font-medium text-ink">
+            Nama Lengkap
+          </label>
+          <input
+            id="reg-name"
+            v-model="fullName"
+            type="text"
+            autocomplete="name"
+            required
+            placeholder="Nama Anda"
+            class="h-9 w-full rounded-[6px] border border-border bg-surface px-3 text-[13px] text-ink placeholder:text-subtle"
+          />
+        </div>
+
         <div>
           <label for="login-email" class="mb-1 block text-xs font-medium text-ink">
             Email
@@ -84,9 +216,9 @@ async function handleSubmit() {
               id="login-password"
               v-model="password"
               :type="showPassword ? 'text' : 'password'"
-              autocomplete="current-password"
+              :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
               required
-              placeholder="••••••••"
+              :placeholder="mode === 'register' ? 'Minimal 8 karakter' : '••••••••'"
               class="h-9 w-full rounded-[6px] border border-border bg-surface pl-3 pr-9 text-[13px] text-ink placeholder:text-subtle"
             />
             <button
@@ -101,6 +233,21 @@ async function handleSubmit() {
           </div>
         </div>
 
+        <div v-if="mode === 'register'">
+          <label for="reg-confirm" class="mb-1 block text-xs font-medium text-ink">
+            Ulangi Kata Sandi
+          </label>
+          <input
+            id="reg-confirm"
+            v-model="confirmPassword"
+            :type="showPassword ? 'text' : 'password'"
+            autocomplete="new-password"
+            required
+            placeholder="Ulangi kata sandi"
+            class="h-9 w-full rounded-[6px] border border-border bg-surface px-3 text-[13px] text-ink placeholder:text-subtle"
+          />
+        </div>
+
         <BaseButton
           type="submit"
           variant="primary"
@@ -108,12 +255,27 @@ async function handleSubmit() {
           :loading="auth.loading"
           :disabled="!isSupabaseConfigured"
         >
-          Masuk ke Sistem
+          {{ mode === 'login' ? 'Masuk ke Sistem' : 'Daftar & Verifikasi Email' }}
         </BaseButton>
+
+        <div v-if="mode === 'login' && auth.error?.code === 'AUTH_UNVERIFIED'" class="text-center">
+          <button
+            type="button"
+            class="text-xs font-medium text-accent hover:underline cursor-pointer"
+            @click="handleResend"
+          >
+            Kirim ulang email verifikasi
+          </button>
+        </div>
       </form>
 
       <p class="mt-5 border-t border-border pt-3 text-[11px] text-subtle">
-        Akses internal khusus anggota farm terdaftar. Hubungi pemilik farm jika membutuhkan akun baru.
+        <template v-if="mode === 'register'">
+          Setelah verifikasi email, Owner farm akan menetapkan peran Anda (CEO / Admin).
+        </template>
+        <template v-else>
+          Akses internal khusus anggota farm dengan email terverifikasi.
+        </template>
       </p>
     </div>
   </div>

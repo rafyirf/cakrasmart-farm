@@ -16,6 +16,7 @@ import { formatIDR, formatNumber } from '@/composables/useFormatting'
 import BaseDrawer from '@/components/ui/BaseDrawer.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
+import PaymentModeFields from '@/components/ui/PaymentModeFields.vue'
 
 const props = defineProps<{
   open: boolean
@@ -508,23 +509,15 @@ async function handleSubmit() {
       </div>
 
       <template v-if="mode === 'purchase'">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1 block text-xs font-medium text-ink">Ongkos Kirim (Rp)</label>
-            <input v-model="freightCost" type="number" step="100" min="0" class="h-9 w-full rounded-sm border border-border bg-surface px-2.5 text-xs tabular-nums" />
-          </div>
-          <div>
-            <label class="mb-1 block text-xs font-medium text-ink">Cara Bayar</label>
-            <select v-model="paymentMode" class="h-9 w-full rounded-sm border border-border bg-surface px-2.5 text-xs">
-              <option value="cash">Tunai / Cash</option>
-              <option value="credit">Tempo / Utang</option>
-            </select>
-          </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-ink">Ongkos Kirim (Rp)</label>
+          <input v-model="freightCost" type="number" step="100" min="0" class="h-9 w-full rounded-[6px] border border-border bg-surface px-2.5 text-xs tabular-nums" />
         </div>
-        <div v-if="paymentMode === 'credit'">
-          <label class="mb-1 block text-xs font-medium text-ink">Jatuh Tempo</label>
-          <input v-model="dueDate" type="date" class="h-9 w-full rounded-sm border border-border bg-surface px-2.5 text-xs tabular-nums" />
-        </div>
+        <PaymentModeFields
+          v-model:mode="paymentMode"
+          v-model:due-date="dueDate"
+          label="Cara Bayar"
+        />
       </template>
 
       <div>

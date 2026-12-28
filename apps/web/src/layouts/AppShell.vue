@@ -8,7 +8,10 @@ import {
   RefreshCw,
   Package,
   Wallet,
+  CalendarClock,
+  Calculator,
   Database,
+  Users,
   Cpu,
   FlaskConical,
   LogOut,
@@ -62,16 +65,23 @@ const navGroups = computed<NavGroup[]>(() => {
     },
     {
       label: 'Persediaan',
-      items: [{ label: 'Stok & Pakan', to: '/inventory', icon: Package }],
+      items: [
+        { label: 'Stok & Pakan', to: '/inventory', icon: Package },
+        { label: 'Kalkulator Pakan', to: '/calculator', icon: Calculator },
+      ],
     },
     {
       label: 'Keuangan',
-      items: [{ label: 'Ringkasan Keuangan', to: '/finance', icon: Wallet, ownerOnly: true }],
+      items: [
+        { label: 'Ringkasan Keuangan', to: '/finance', icon: Wallet, ownerOnly: true },
+        { label: 'Utang & Tempo', to: '/payables', icon: CalendarClock, ownerOnly: true },
+      ],
     },
     {
       label: 'Administrasi',
       items: [
         { label: 'Master Data', to: '/master/ikan', icon: Database },
+        { label: 'Kelola Pengguna', to: '/users', icon: Users, ownerOnly: true },
         { label: 'Perangkat IoT', to: '/devices', icon: Cpu, ownerOnly: true },
         { label: 'Simulasi Sensor', to: '/simulator', icon: FlaskConical, devOnly: true },
       ],
@@ -97,7 +107,7 @@ const mobilePrimaryNav = computed<NavItem[]>(() => [
   { label: 'Stok', to: '/inventory', icon: Package },
 ])
 
-const roleLabel = computed(() => (farm.isOwner ? 'Pemilik' : 'Operator'))
+const roleLabel = computed(() => (farm.isOwner ? 'CEO / Owner' : 'Admin / Operator'))
 
 function isActive(to: string): boolean {
   if (to === '/master/ikan') return route.path.startsWith('/master')

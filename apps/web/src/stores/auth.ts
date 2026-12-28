@@ -174,6 +174,73 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function signUpWithEmail(
+    email: string,
+    password: string,
+    displayNameInput: string,
+  ): Promise<{ ok: boolean; needsVerification: boolean }> {
+    loading.value = true
+    error.value = null
+    try {
+      const supabase = getSupabaseClient()
+      const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined
+      const { data, error: err } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          emailRedirectTo: redirectTo,
+          data: { display_name: displayNameInput.trim() },
+        },
+      })
+      if (err) {
+        error.value = normalizeError(err)
+        return { ok: false, needsVerification: false }
+      }
+
+      // If email confirmation is required, Supabase returns user with no session
+      if (!data.session) {
+        return { ok: true, needsVerification: true }
+      }
+
+      session.value = data.session
+      user.value = data.user
+      const uid = await verifyClaimsAndSession()
+      if (uid) {
+        await hydrateUserContext(uid)
+      }
+      return { ok: true, needsVerification: false }
+    } catch (err) {
+      error.value = normalizeError(err)
+      return { ok: false, needsVerification: false }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function resendVerificationEmail(email: string): Promise<boolean> {
+    loading.value = true
+    error.value = null
+    try {
+      const supabase = getSupabaseClient()
+      const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined
+      const { error: err } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: { emailRedirectTo: redirectTo },
+      })
+      if (err) {
+        error.value = normalizeError(err)
+        return false
+      }
+      return true
+    } catch (err) {
+      error.value = normalizeError(err)
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function signOut(): Promise<void> {
     if (!isSupabaseConfigured) return
     loading.value = true
@@ -208,6 +275,8 @@ export const useAuthStore = defineStore('auth', () => {
     initialize,
     refreshIdentity,
     signInWithPassword,
+    signUpWithEmail,
+    resendVerificationEmail,
     signOut,
     cleanup,
   }

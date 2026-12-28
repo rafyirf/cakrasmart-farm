@@ -198,6 +198,7 @@ export async function postStocking(params: {
   paymentMode: 'cash' | 'credit'
   supplierId?: string | null
   eventAt: string
+  dueDate?: string | null
 }) {
   const supabase = getSupabaseClient()
   const { data, error } = await supabase.rpc('post_stocking', {
@@ -210,6 +211,7 @@ export async function postStocking(params: {
     p_supplier_id: params.supplierId || null,
     p_event_at: params.eventAt,
     p_key: generateIdempotencyKey('stk'),
+    p_due_date: params.paymentMode === 'credit' && params.dueDate ? params.dueDate : null,
   })
   if (error) throw error
   return data

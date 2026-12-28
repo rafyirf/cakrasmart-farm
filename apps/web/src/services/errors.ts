@@ -14,6 +14,10 @@ const KNOWN_DB_ERRORS: Record<string, string> = {
   LOCATION_INVALID: 'Lokasi gudang tidak aktif atau tidak valid.',
   UNBALANCED_JOURNAL: 'Jurnal tidak seimbang dan dibatalkan otomatis.',
   POSTED_JOURNAL_IMMUTABLE: 'Jurnal yang sudah diposting tidak dapat diubah. Gunakan jurnal pembalik.',
+  USER_NOT_REGISTERED: 'Email tersebut belum terdaftar. Minta pengguna untuk daftar dan verifikasi email terlebih dahulu.',
+  USER_EMAIL_NOT_VERIFIED: 'Email pengguna tersebut belum diverifikasi. Minta pengguna klik tautan verifikasi di emailnya terlebih dahulu.',
+  CANNOT_DEMOTE_SELF: 'Anda tidak dapat menurunkan peran atau menonaktifkan akun Anda sendiri.',
+  OVERPAYMENT: 'Nominal pembayaran melebihi sisa tagihan.',
   '23505': 'Kode atau nilai unik sudah digunakan di farm ini.',
 }
 
@@ -39,6 +43,14 @@ export function normalizeError(err: unknown, fallback = 'Terjadi kesalahan saat 
 
     if (rawMessage.toLowerCase().includes('invalid login credentials')) {
       return { code: 'AUTH_INVALID', message: 'Email atau kata sandi tidak sesuai.' }
+    }
+
+    if (rawMessage.toLowerCase().includes('email not confirmed')) {
+      return { code: 'AUTH_UNVERIFIED', message: 'Email belum diverifikasi. Periksa kotak masuk atau folder spam Anda.' }
+    }
+
+    if (rawMessage.toLowerCase().includes('user already registered')) {
+      return { code: 'AUTH_EXISTS', message: 'Email ini sudah terdaftar. Silakan masuk atau gunakan email lain.' }
     }
 
     if (rawMessage.toLowerCase().includes('failed to fetch') || rawMessage.toLowerCase().includes('network')) {

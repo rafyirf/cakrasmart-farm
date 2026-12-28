@@ -76,6 +76,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'Perangkat IoT', requiresAuth: true, ownerOnly: true },
       },
       {
+        path: 'users',
+        name: 'users',
+        component: () => import('@/views/UsersView.vue'),
+        meta: { title: 'Kelola Pengguna', requiresAuth: true, ownerOnly: true },
+      },
+      {
         path: 'simulator',
         name: 'simulator',
         component: () => import('@/views/TelemetrySimulatorView.vue'),
@@ -100,16 +106,22 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'Persediaan & Pakan', requiresAuth: true },
       },
       {
+        path: 'calculator',
+        name: 'calculator',
+        component: () => import('@/views/FeedCalculatorView.vue'),
+        meta: { title: 'Kalkulator Pakan', requiresAuth: true },
+      },
+      {
+        path: 'payables',
+        name: 'payables',
+        component: () => import('@/views/PayablesView.vue'),
+        meta: { title: 'Utang & Tempo', requiresAuth: true, ownerOnly: true },
+      },
+      {
         path: 'finance',
         name: 'finance',
-        component: () => import('@/views/UpcomingModuleView.vue'),
-        props: {
-          title: 'Manajemen Keuangan',
-          phase: 'Fase 5 — Manajemen Keuangan',
-          description:
-            'Kas & bank, jurnal double-entry otomatis, RAB, alokasi biaya bersama, aset & penyusutan, HPP, serta laporan laba rugi per siklus dan kolam.',
-        },
-        meta: { title: 'Keuangan', requiresAuth: true, ownerOnly: true },
+        component: () => import('@/views/FinanceView.vue'),
+        meta: { title: 'Ringkasan Keuangan', requiresAuth: true, ownerOnly: true },
       },
       {
         path: 'forbidden',

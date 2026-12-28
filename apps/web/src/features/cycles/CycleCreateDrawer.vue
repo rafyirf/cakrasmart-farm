@@ -15,6 +15,7 @@ import { formatIDR, formatNumber } from '@/composables/useFormatting'
 import BaseDrawer from '@/components/ui/BaseDrawer.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
+import PaymentModeFields from '@/components/ui/PaymentModeFields.vue'
 
 const props = defineProps<{
   open: boolean
@@ -43,6 +44,7 @@ const stockCount = ref('1000')
 const stockAvgG = ref('3')
 const stockPricePerFish = ref('300')
 const stockPaymentMode = ref<'cash' | 'credit'>('cash')
+const stockDueDate = ref('')
 const stockSupplierId = ref('')
 
 // Inline quick-create: fish type
@@ -215,6 +217,7 @@ async function handleSubmit() {
         paymentMode: stockPaymentMode.value,
         supplierId: stockSupplierId.value || null,
         eventAt: startIso,
+        dueDate: stockPaymentMode.value === 'credit' ? stockDueDate.value || null : null,
       })
       emit('created', `Siklus aktif & tebar ${formatNumber(count, 0)} ekor berhasil dicatat.`)
     } else {
@@ -366,19 +369,16 @@ async function handleSubmit() {
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1 block text-xs font-medium text-ink">Harga Bibit / Ekor (Rp)</label>
-            <input v-model="stockPricePerFish" type="number" min="0" step="10" class="h-9 w-full rounded-sm border border-border bg-surface px-2.5 text-xs tabular-nums" />
-          </div>
-          <div>
-            <label class="mb-1 block text-xs font-medium text-ink">Cara Bayar</label>
-            <select v-model="stockPaymentMode" class="h-9 w-full rounded-sm border border-border bg-surface px-2.5 text-xs">
-              <option value="cash">Tunai / Cash</option>
-              <option value="credit">Tempo / Utang</option>
-            </select>
-          </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-ink">Harga Bibit / Ekor (Rp)</label>
+          <input v-model="stockPricePerFish" type="number" min="0" step="10" class="h-9 w-full rounded-[6px] border border-border bg-surface px-2.5 text-xs tabular-nums" />
         </div>
+
+        <PaymentModeFields
+          v-model:mode="stockPaymentMode"
+          v-model:due-date="stockDueDate"
+          label="Cara Bayar Pembelian Bibit"
+        />
 
         <div class="rounded-sm border border-border bg-canvas px-3 py-2.5 text-xs space-y-1">
           <div class="flex justify-between gap-2">
