@@ -65,3 +65,19 @@ export async function updateFarmMember(params: {
   if (error) throw error
   return data
 }
+
+export async function createFarmForOwner(params: {
+  name: string
+  timezone: string
+  displayName?: string
+}) {
+  const supabase = getSupabaseClient()
+  const { data, error } = await supabase.rpc('create_farm_for_owner', {
+    p_name: params.name.trim(),
+    p_timezone: params.timezone,
+    p_currency: 'IDR',
+    p_display_name: params.displayName?.trim() || null,
+  })
+  if (error) throw error
+  return data as { farm_id: string; farm_name: string; member_id: string; role: FarmRole }
+}

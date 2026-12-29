@@ -271,10 +271,10 @@ async function handleResend() {
 
       <p class="mt-5 border-t border-border pt-3 text-[11px] text-subtle">
         <template v-if="mode === 'register'">
-          Setelah verifikasi email, Owner farm akan menetapkan peran Anda (CEO / Admin).
+          Setelah verifikasi email, Anda bisa langsung membuat farm sendiri sebagai <strong>CEO / Owner</strong> atau bergabung ke farm yang ada.
         </template>
         <template v-else>
-          Akses internal khusus anggota farm dengan email terverifikasi.
+          Platform multi-farm terisolasi — setiap Owner mengelola datanya sendiri secara aman.
         </template>
       </p>
     </div>

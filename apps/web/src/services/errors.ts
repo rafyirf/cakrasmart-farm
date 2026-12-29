@@ -17,6 +17,9 @@ const KNOWN_DB_ERRORS: Record<string, string> = {
   USER_NOT_REGISTERED: 'Email tersebut belum terdaftar. Minta pengguna untuk daftar dan verifikasi email terlebih dahulu.',
   USER_EMAIL_NOT_VERIFIED: 'Email pengguna tersebut belum diverifikasi. Minta pengguna klik tautan verifikasi di emailnya terlebih dahulu.',
   CANNOT_DEMOTE_SELF: 'Anda tidak dapat menurunkan peran atau menonaktifkan akun Anda sendiri.',
+  EMAIL_NOT_VERIFIED: 'Email Anda belum diverifikasi. Klik tautan verifikasi di email terlebih dahulu.',
+  INVALID_FARM_NAME: 'Nama farm harus terdiri dari 3 sampai 100 karakter.',
+  FARM_LIMIT_REACHED: 'Batas maksimal 10 farm aktif per akun Owner telah tercapai.',
   OVERPAYMENT: 'Nominal pembayaran melebihi sisa tagihan.',
   '23505': 'Kode atau nilai unik sudah digunakan di farm ini.',
 }
